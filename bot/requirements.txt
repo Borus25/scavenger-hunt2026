@@ -7,12 +7,14 @@ python-dotenv==0.21.1
 singleton_decorator==1.0.0
 SQLAlchemy==1.4.39
 aiohttp==3.8.6
-psycopg2==2.9.9
+#psycopg2==2.9.9
 gunicorn==21.2.0
 pymongo
 motor
 pandas
-#psycopg2-binary
+psycopg2-binary
 openpyxl
 flask-cors
 flask
+aiohttp_socks
+pysocks
