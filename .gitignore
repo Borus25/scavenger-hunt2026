@@ -1,0 +1,10 @@
+# Локальные .env файлы (содержат пароли)
+*.env
+!.env.example
+
+# Файл с сохранёнными настройками деплоя
+.deploy.env
+
+# Папки с сертификатами
+nginx/certbot/conf/*
+nginx/certbot/www/*

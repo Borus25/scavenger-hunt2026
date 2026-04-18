@@ -1,0 +1,6 @@
+Flask==3.0.3
+Flask-Cors==4.0.0
+SQLAlchemy==2.0.29
+gunicorn==21.2.0
+psycopg2==2.9.9
+pyTelegramBotAPI==4.17.0

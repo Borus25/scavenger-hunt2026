@@ -1,0 +1,41 @@
+version: "3.8"
+
+services:
+  web:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    container_name: scavenger_web
+    restart: always
+    command: /app/entrypoint.sh
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - CHAT_IDS=${CHAT_IDS}
+      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@pgbouncer:6432/postgres
+    expose:
+      - "8000"
+    networks:
+      - scavenger-shared-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  front:
+    build:
+      context: ../client
+      dockerfile: Dockerfile
+    container_name: scavenger_front
+    restart: always
+    environment:
+      - VITE_API_URL=https://${WEB_DOMAIN}
+    expose:
+      - "80"
+    networks:
+      - scavenger-shared-net
+
+networks:
+  scavenger-shared-net:
+    external: true
+    name: scavenger-shared-net
