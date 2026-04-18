@@ -167,23 +167,51 @@ echo -e "${GREEN}  ✅ Nginx запущен${NC}"
 # 6. Получение SSL-сертификатов
 # ──────────────────────────────────────────────
 
-echo -e "\n${BLUE}🔐 Получение SSL-сертификатов...${NC}"
+echo -e "\n${BLUE}🔐 Проверка SSL-сертификатов...${NC}"
 
 cd nginx
 
-# Сертификат для бота
-echo -e "${YELLOW}  Сертификат для $BOT_DOMAIN...${NC}"
-docker compose run --rm certbot certonly \
-    --webroot --webroot-path=/var/www/certbot \
-    --email $EMAIL --agree-tos --no-eff-email \
-    -d $BOT_DOMAIN || echo "Пропускаем (возможно, уже есть)"
+# Функция для получения сертификата с таймаутом и проверкой
+get_cert() {
+    local domain=$1
+    local email=$2
 
-# Сертификат для основного домена
-echo -e "${YELLOW}  Сертификат для $MAIN_DOMAIN...${NC}"
-docker compose run --rm certbot certonly \
-    --webroot --webroot-path=/var/www/certbot \
-    --email $EMAIL --agree-tos --no-eff-email \
-    -d $MAIN_DOMAIN -d www.$MAIN_DOMAIN || echo "Пропускаем (возможно, уже есть)"
+    # Проверяем, существует ли сертификат
+    if [ -d "./certbot/conf/live/$domain" ] && [ -f "./certbot/conf/live/$domain/fullchain.pem" ]; then
+        echo -e "${GREEN}  ✅ Сертификат для $domain уже существует, пропускаем${NC}"
+        return 0
+    fi
+
+    echo -e "${YELLOW}  Получаем сертификат для $domain...${NC}"
+
+    # Запускаем certbot НЕ в интерактивном режиме и с таймаутом
+    timeout 120 docker compose run --rm -T certbot certonly \
+        --webroot \
+        --webroot-path=/var/www/certbot \
+        --email "$email" \
+        --agree-tos \
+        --no-eff-email \
+        --non-interactive \
+        -d "$domain" 2>&1
+
+    local status=$?
+    if [ $status -eq 124 ]; then
+        echo -e "${RED}  ❌ Ошибка: Таймаут при получении сертификата для $domain. Проверьте DNS или доступность порта 80.${NC}"
+        return 1
+    elif [ $status -ne 0 ]; then
+        echo -e "${RED}  ❌ Ошибка при получении сертификата для $domain.${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN}  ✅ Сертификат для $domain успешно получен!${NC}"
+    return 0
+}
+
+# Получаем сертификат для бота
+get_cert "$BOT_DOMAIN" "$EMAIL"
+
+# Получаем сертификат для основного домена
+get_cert "$MAIN_DOMAIN" "$EMAIL"
 
 cd ..
 
